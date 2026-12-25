@@ -15,14 +15,15 @@
  * 11. core          → scene + city + orbit/walk + render loop
  */
 export const FEATURES = {
-  city: true,
+  kerala: true,
+  city: false,
   car: true,
   rain: true,
   smoke: true,
-  planes: true,
+  planes: false,
   sky: true,
   ground: true,
-  intro: true,
+  intro: false,
   chromeUi: true,
   walkUi: true,
   audio: true,

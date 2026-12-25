@@ -58,13 +58,101 @@ canvas {
 .audio-btn-root,
 .audio-btn-root *,
 .intro-container,
-.intro-container * {
+.intro-container *,
+.kerala-start-screen,
+.kerala-start-screen * {
   box-sizing: border-box;
   user-select: none;
   -webkit-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
   font-family: "Orbitron", sans-serif;
+}
+
+.kerala-start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #f5f7ff;
+  background: radial-gradient(circle at 50% 42%, rgba(14, 65, 65, 0.18), transparent 48%), rgba(4, 8, 12, 0.12);
+  transition: opacity 360ms ease, transform 360ms ease;
+}
+
+.kerala-start-screen.is-exiting {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.kerala-start-screen__backdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 5, 8, 0.06), rgba(0, 5, 8, 0.38));
+  pointer-events: none;
+}
+
+.kerala-start-screen__panel {
+  position: relative;
+  width: min(34rem, calc(100vw - 2.5rem));
+  padding: clamp(1.8rem, 5vw, 3.6rem);
+  border: 1px solid rgba(151, 235, 221, 0.42);
+  background: linear-gradient(145deg, rgba(7, 20, 24, 0.86), rgba(4, 9, 14, 0.62));
+  box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.42), 0 0 3rem rgba(70, 215, 194, 0.12);
+  backdrop-filter: blur(14px);
+}
+
+.kerala-start-screen__eyebrow,
+.kerala-start-screen__hint {
+  margin: 0;
+  color: rgba(151, 235, 221, 0.78);
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
+}
+
+.kerala-start-screen h1 {
+  margin: 1.1rem 0 0.8rem;
+  font-size: clamp(2.5rem, 8vw, 5rem);
+  line-height: 0.94;
+  letter-spacing: -0.06em;
+  text-transform: uppercase;
+}
+
+.kerala-start-screen__copy {
+  max-width: 25rem;
+  margin: 0 0 2rem;
+  color: rgba(245, 247, 255, 0.72);
+  font-family: sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.kerala-start-screen__button {
+  min-width: 12rem;
+  padding: 0.95rem 1.2rem;
+  border: 1px solid rgba(151, 235, 221, 0.8);
+  color: #071214;
+  background: #97ebdd;
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.kerala-start-screen__button:hover,
+.kerala-start-screen__button:focus-visible {
+  background: #d9fff7;
+  box-shadow: 0 0 1.5rem rgba(151, 235, 221, 0.38);
+  transform: translateY(-2px);
+}
+
+.kerala-start-screen__hint {
+  margin-top: 1.8rem;
+  color: rgba(245, 247, 255, 0.46);
+  font-size: 0.52rem;
 }
 
 .ph-icon {

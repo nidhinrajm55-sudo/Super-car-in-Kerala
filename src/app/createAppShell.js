@@ -13,6 +13,7 @@ import { createWalkPrompt } from "../ui/walk/createWalkPrompt.js";
 import { createMoveHint } from "../ui/walk/createMoveHint.js";
 import { createVirtualJoystick } from "../ui/walk/createVirtualJoystick.js";
 import { createWalkInputFacade } from "../ui/walk/createWalkInputFacade.js";
+import { createDriveHud } from "../ui/drive/createDriveHud.js";
 import { createCarEngineAudio } from "../audio/createCarEngineAudio.js";
 import { createPlaneEngineAudio } from "../audio/createPlaneEngineAudio.js";
 import { createWetFootstepAudio } from "../audio/createWetFootstepAudio.js";
@@ -35,6 +36,11 @@ import {
 } from "../platform/userPreferences.js";
 
 const LOOK_OPTIONS = [
+  {
+    id: "daylight",
+    label: LOOK_PRESETS.daylight.label,
+    icon: phosphorSunHorizon,
+  },
   {
     id: "neutral",
     label: LOOK_PRESETS.neutral.label,
@@ -78,6 +84,7 @@ export function createAppShell({
 }) {
   const uiState = createAppUiState();
   let finishedIntro = false;
+  let startScreen = null;
   let settingsPanelRef = null;
   let aboutPanelRef = null;
 
@@ -95,6 +102,25 @@ export function createAppShell({
   aboutPanelRef = aboutPanel;
 
   const walkFacade = createWalkInputFacade(cameraDirector.walkControls);
+
+  const driveHud =
+    cameraDirector.driveControls && cameraDirector.gestureInput
+      ? createDriveHud({
+          gestureInput: cameraDirector.gestureInput,
+          driveControls: cameraDirector.driveControls,
+          kerala: world.kerala ?? null,
+          car: world.car ?? null,
+          onToggleDriveMode: () => {
+            if (!finishedIntro) {
+              return;
+            }
+            const next = cameraDirector.driveControls.isActive()
+              ? "walk"
+              : "drive";
+            cameraDirector.setCameraMode(next);
+          },
+        })
+      : null;
 
   let walkControlsHint = null;
   let walkPrompt = null;
@@ -238,21 +264,70 @@ export function createAppShell({
     });
   }
 
+  function ensureStartScreen() {
+    if (!FEATURES.kerala || startScreen) {
+      return;
+    }
+
+    const root = document.createElement("section");
+    root.className = "kerala-start-screen";
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-label", "Kerala drive start");
+    root.innerHTML = `
+      <div class="kerala-start-screen__backdrop"></div>
+      <div class="kerala-start-screen__panel">
+        <p class="kerala-start-screen__eyebrow">MONSOON DRIVE // KERALA</p>
+        <h1>God's Own Road</h1>
+        <p class="kerala-start-screen__copy">Coastal roads, mountain bends and rain-soaked towns await.</p>
+        <button class="kerala-start-screen__button" type="button">START DRIVE</button>
+        <p class="kerala-start-screen__hint">W / ↑ ACCELERATE &nbsp;·&nbsp; S REVERSE &nbsp;·&nbsp; A / D STEER</p>
+      </div>
+    `;
+    const button = root.querySelector("button");
+    button.addEventListener("click", () => {
+      root.classList.add("is-exiting");
+      window.setTimeout(() => root.remove(), 360);
+      startScreen = null;
+      revealAppUi();
+    }, { once: true });
+    document.body.appendChild(root);
+    startScreen = root;
+  }
+
   function revealAppUi() {
     finishedIntro = true;
-    cameraDirector.setCameraMode("walk");
+    cameraDirector.setCameraMode(FEATURES.kerala ? "drive" : "walk");
     uiVisibilityCoordinator?.refresh();
     header?.show();
     audioButton?.setVisible(true);
-    walkPrompt?.setEnabled(true);
-    moveHint?.setEnabled(true);
-    virtualJoystick?.setEnabled(true);
+    walkPrompt?.setEnabled(!FEATURES.kerala);
+    moveHint?.setEnabled(!FEATURES.kerala);
+    virtualJoystick?.setEnabled(!FEATURES.kerala);
+    driveHud?.setToggleVisible(true);
     inspectorSession.revealInspector?.();
+  }
+
+  function revealWorld() {
+    cameraDirector.setCameraMode(FEATURES.kerala ? "drive" : "walk");
+    ensureStartScreen();
   }
 
   function onWalkModeChange(walk) {
     walkControlsHint?.setVisible(walk && finishedIntro);
     virtualJoystick?.setVisible(walk && finishedIntro);
+  }
+
+  function onDriveModeChange(drive) {
+    driveHud?.setVisible(drive && finishedIntro);
+    if (drive) {
+      walkPrompt?.setEnabled(false);
+      moveHint?.setEnabled(false);
+      walkControlsHint?.setVisible(false);
+      virtualJoystick?.setVisible(false);
+    } else if (finishedIntro) {
+      walkPrompt?.setEnabled(true);
+      moveHint?.setEnabled(true);
+    }
   }
 
   return {
@@ -264,14 +339,20 @@ export function createAppShell({
     walkPrompt,
     moveHint,
     virtualJoystick,
+    driveHud,
     uiIdleManager,
     uiVisibilityCoordinator,
     initAudio,
     bindIdleListeners,
     bindOrbitIdleListeners,
     revealAppUi,
+    revealWorld,
     onWalkModeChange,
+    onDriveModeChange,
     isFinishedIntro: () => finishedIntro,
-    updateHud: (delta) => header?.updateHud?.(delta),
+    updateHud: (delta) => {
+      header?.updateHud?.(delta);
+      driveHud?.update();
+    },
   };
 }

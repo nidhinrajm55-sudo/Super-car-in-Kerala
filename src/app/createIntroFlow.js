@@ -73,6 +73,11 @@ export function createIntroFlow({
     revealAppUi();
   }
 
+  async function revealWorldWithoutStarting() {
+    await revealCanvas();
+    renderer.domElement.style.pointerEvents = "auto";
+  }
+
   async function run() {
     if (FEATURES.intro) {
       await runIntroSequence();
@@ -83,6 +88,7 @@ export function createIntroFlow({
 
   return {
     run,
+    revealWorldWithoutStarting,
     getRainGlassIntro: () => rainGlassIntro,
     isIntroActive: () => introActive,
   };

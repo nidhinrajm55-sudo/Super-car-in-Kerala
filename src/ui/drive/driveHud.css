@@ -1,0 +1,375 @@
+.drive-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 800;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 18px;
+  font-family: "Noto Sans Malayalam", system-ui, -apple-system, sans-serif;
+  color: #f4fff8;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.drive-hud.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.drive-hud__location {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: rgba(8, 56, 36, 0.84);
+  border: 1.5px solid rgba(255, 214, 72, 0.85);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+  text-align: center;
+}
+
+.drive-hud__location-ml {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff6c2;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.drive-hud__location-sub {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(212, 255, 230, 0.88);
+}
+
+.drive-hud__minimap {
+  position: fixed;
+  top: 88px;
+  right: 18px;
+  width: 156px;
+  height: 176px;
+  border-radius: 14px;
+  background: rgba(7, 42, 29, 0.84);
+  border: 1.5px solid rgba(255, 214, 72, 0.65);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drive-hud__minimap-title {
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+  color: #ffe375;
+  letter-spacing: 0.04em;
+}
+
+.drive-hud__minimap svg {
+  width: 100%;
+  flex: 1;
+}
+
+.drive-mode-toggle {
+  position: fixed;
+  right: 18px;
+  bottom: 78px;
+  z-index: 950;
+  pointer-events: auto;
+  border: 1.5px solid rgba(255, 214, 72, 0.8);
+  background: rgba(10, 74, 46, 0.86);
+  backdrop-filter: blur(10px);
+  color: #fff6c2;
+  font-family: "Noto Sans Malayalam", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.drive-mode-toggle:hover {
+  background: rgba(15, 110, 68, 0.95);
+  transform: translateY(-1px);
+}
+
+.drive-mode-toggle.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drive-mode-toggle.is-active {
+  border-color: rgba(255, 196, 61, 0.95);
+  background: rgba(140, 42, 22, 0.88);
+  color: #fff4d4;
+}
+
+.drive-hud__cluster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.drive-hud__wheel-wrap {
+  position: relative;
+  width: 172px;
+  height: 172px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drive-hud__wheel {
+  width: 100%;
+  height: 100%;
+  transform-origin: center center;
+  filter: drop-shadow(0 0 12px rgba(255, 214, 72, 0.35));
+  transition: filter 0.12s ease;
+}
+
+.drive-hud.is-braking .drive-hud__wheel {
+  filter: drop-shadow(0 0 22px rgba(255, 52, 84, 0.9));
+}
+
+.drive-hud.is-handbraking .drive-hud__wheel {
+  filter: drop-shadow(0 0 22px rgba(255, 176, 46, 0.92));
+}
+
+.drive-hud__rim {
+  stroke: rgba(255, 224, 115, 0.9);
+  transition: stroke 0.1s ease;
+}
+
+.drive-hud.is-braking .drive-hud__rim {
+  stroke: #ff3b5c;
+}
+
+.drive-hud.is-throttling .drive-hud__wheel {
+  filter: drop-shadow(0 0 20px rgba(125, 255, 179, 0.78));
+}
+
+.drive-hud.is-throttling .drive-hud__rim {
+  stroke: #7dffb3;
+}
+
+.drive-hud.is-camera-looking .drive-hud__wheel {
+  filter: drop-shadow(0 0 18px rgba(100, 190, 255, 0.72));
+}
+
+.drive-hud.is-camera-looking .drive-hud__center {
+  color: #bfe7ff;
+}
+
+.drive-hud__paddle {
+  fill: rgba(12, 110, 68, 0.45);
+  stroke: rgba(255, 224, 115, 0.7);
+  transition: fill 0.1s ease, stroke 0.1s ease;
+}
+
+.drive-hud__paddle--right.is-flash {
+  fill: rgba(46, 204, 113, 0.92);
+  stroke: #d4ffe4;
+}
+
+.drive-hud__paddle--left.is-flash {
+  fill: rgba(255, 166, 38, 0.92);
+  stroke: #fff2c2;
+}
+
+.drive-hud__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.drive-hud__speed {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.drive-hud__unit {
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+.drive-hud__brake-badge {
+  position: absolute;
+  top: -12px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(235, 45, 65, 0.95);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.drive-hud.is-braking .drive-hud__brake-badge {
+  opacity: 1;
+}
+
+.drive-hud__gears {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(8, 56, 36, 0.82);
+  border: 1px solid rgba(255, 214, 72, 0.5);
+  backdrop-filter: blur(8px);
+}
+
+.drive-hud__telemetry {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(8, 56, 36, 0.76);
+  border: 1px solid rgba(125, 255, 179, 0.35);
+  color: rgba(244, 255, 248, 0.9);
+  font: 700 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.drive-hud.is-drifting .drive-hud__telemetry {
+  border-color: #ffb02e;
+  color: #ffe1a3;
+}
+
+.drive-hud.is-damaged .drive-hud__telemetry {
+  border-color: #ff3b5c;
+  color: #ffb3c0;
+}
+
+.drive-hud__gear {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  opacity: 0.45;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.drive-hud__gear.is-active {
+  opacity: 1;
+  background: rgba(255, 214, 72, 0.92);
+  color: #0b3b24;
+}
+
+.drive-hud__controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.drive-hud__btn {
+  border: 1.5px solid rgba(255, 214, 72, 0.72);
+  background: rgba(8, 56, 36, 0.88);
+  backdrop-filter: blur(8px);
+  color: #fff6c2;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.drive-hud__btn:hover {
+  background: rgba(16, 108, 68, 0.95);
+}
+
+.drive-hud__btn.is-active {
+  border-color: #7dffb3;
+  color: #d4ffe4;
+}
+
+.drive-hud__hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(244, 255, 248, 0.92);
+  background: rgba(8, 56, 36, 0.72);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.drive-hud__pip {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  width: 212px;
+  height: 159px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 214, 72, 0.75);
+  background: rgba(5, 30, 20, 0.92);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
+  z-index: 820;
+  display: none;
+  pointer-events: auto;
+}
+
+.drive-hud__pip.is-active {
+  display: block;
+}
+
+.drive-hud__video-slot {
+  position: absolute;
+  inset: 0;
+}
+
+.drive-hud__video-slot video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0.85;
+  display: block;
+}
+
+.drive-hud__pip canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.drive-hud__status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 4px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  background: rgba(5, 35, 22, 0.84);
+  color: #fff6c2;
+  z-index: 2;
+}

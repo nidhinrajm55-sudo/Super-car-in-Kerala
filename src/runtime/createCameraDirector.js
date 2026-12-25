@@ -2,6 +2,8 @@ import * as THREE from "three/webgpu";
 import gsap from "gsap";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createWalkControls } from "../controls/createWalkControls.js";
+import { createDriveControls } from "../controls/createDriveControls.js";
+import { createGestureInput } from "../controls/createGestureInput.js";
 import {
     FREE_CAMERA_START,
     cameraParams,
@@ -30,6 +32,7 @@ export function createCameraDirector({
   world,
   getFinishedIntro,
   onWalkModeChange,
+  onDriveModeChange,
 }) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(...FREE_CAMERA_START.target);
@@ -52,7 +55,10 @@ export function createCameraDirector({
   const cameraModeState = { orbitEnabled: false };
   let focusTween = null;
   let walkControls = null;
+  let driveControls = null;
+  let gestureInput = null;
   let footstepAudio = null;
+  let engineAudio = null;
 
   function focusOnPoint(point) {
     focusTween?.kill();
@@ -130,14 +136,73 @@ export function createCameraDirector({
     });
   }
 
+  if (world.car) {
+    driveControls = createDriveControls({
+      car: world.car,
+      carCollider: world.carCollider ?? null,
+      camera,
+      colliders: world.colliders ?? [],
+      boundsCollider: world.boundsCollider ?? null,
+      ground: world.ground?.mesh ?? null,
+      roadMeshes: world.ground?.roadMeshes ?? [],
+      fallbackGroundY: world.ground?.fallbackY,
+      baseFov: getBaseFovForLayout(),
+      getEngineAudio: () => engineAudio,
+    });
+    gestureInput = createGestureInput({
+      onShiftUp: () => {
+        if (driveControls?.isActive()) {
+          driveControls.shiftUp();
+        }
+      },
+      onShiftDown: () => {
+        if (driveControls?.isActive()) {
+          driveControls.shiftDown();
+        }
+      },
+    });
+  }
+
+  function onGlobalKeyDown(event) {
+    if (!getFinishedIntro?.() || isCameraModeInputBlocked(event.target)) {
+      return;
+    }
+    if (event.code === "KeyV" && !event.repeat && driveControls) {
+      setCameraMode(driveControls.isActive() ? "walk" : "drive");
+    } else if (
+      event.code === "KeyG" &&
+      !event.repeat &&
+      driveControls?.isActive() &&
+      gestureInput
+    ) {
+      const state = gestureInput.getState();
+      if (state.cameraActive) {
+        gestureInput.disableCamera();
+      } else {
+        gestureInput.enableCamera();
+      }
+    }
+  }
+
+  window.addEventListener("keydown", onGlobalKeyDown);
+
   function setCameraMode(mode) {
     const walk = mode === "walk";
-    cameraModeState.orbitEnabled = !walk;
+    const drive = mode === "drive" && Boolean(driveControls);
+    cameraModeState.orbitEnabled = !walk && !drive;
     walkControls?.setActive(walk);
-    controls.enabled = !walk && getFinishedIntro?.();
+    driveControls?.setActive(drive);
+    controls.enabled = !walk && !drive && getFinishedIntro?.();
     onWalkModeChange?.(walk);
+    onDriveModeChange?.(drive);
 
-    if (walk) {
+    if (drive) {
+      if (document.pointerLockElement === renderer.domElement) {
+        document.exitPointerLock?.();
+      }
+      driveControls.setBaseFov(getBaseFovForLayout());
+      syncWalkFocusPoint();
+    } else if (walk) {
       walkControls?.setBaseFov(getBaseFovForLayout());
       walkControls?.syncEulerFromCamera();
       // Snap happens inside setActive when entering walk. Do not snap again
@@ -177,7 +242,13 @@ export function createCameraDirector({
   }
 
   function update(delta) {
-    if (walkControls?.isActive()) {
+    if (driveControls?.isActive()) {
+      if (getFinishedIntro?.()) {
+        gestureInput?.update(delta);
+        driveControls.update(delta, gestureInput?.getState());
+      }
+      setWalkFocusPoint();
+    } else if (walkControls?.isActive()) {
       // Keep the camera frozen during the title/glass sequence — walk is
       // active only so the pose matches revealAppUi without a late snap.
       if (getFinishedIntro?.()) {
@@ -194,7 +265,10 @@ export function createCameraDirector({
   }
 
   function destroy() {
+    window.removeEventListener("keydown", onGlobalKeyDown);
     renderer.domElement.removeEventListener("pointerdown", onDofPointerDown);
+    gestureInput?.destroy();
+    driveControls?.dispose?.();
     focusTween?.kill();
   }
 
@@ -202,12 +276,30 @@ export function createCameraDirector({
     footstepAudio = audio;
   }
 
+  function setEngineAudio(audio) {
+    engineAudio = audio;
+  }
+
+  function startEngine() {
+    if (!driveControls) {
+      return false;
+    }
+    if (!driveControls.isActive()) {
+      setCameraMode("drive");
+    }
+    return driveControls.startEngine?.() ?? false;
+  }
+
   return {
     controls,
     walkControls,
+    driveControls,
+    gestureInput,
     focusPoint,
     cameraModeState,
     setFootstepAudio,
+    setEngineAudio,
+    startEngine,
     setCameraMode,
     syncWalkFocusPoint,
     resetCameraPose,

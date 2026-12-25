@@ -36,8 +36,11 @@ export function createRenderLoop({
 
     world.sky?.update(camera, timer.getElapsed());
     world.ground?.update?.(delta);
+    world.kerala?.update?.(delta);
     const rainEnabled = world.rain?.params?.enabled ?? false;
-    world.ground?.setRippleAmount?.(rainEnabled ? 1 : 0);
+    const wetness = rainEnabled ? 1 : 0;
+    world.ground?.setRippleAmount?.(wetness);
+    world.kerala?.setWetness?.(wetness);
 
     if (!introActive) {
       world.billboards?.userData?.billboardMaterials?.billboard?.update?.(camera);

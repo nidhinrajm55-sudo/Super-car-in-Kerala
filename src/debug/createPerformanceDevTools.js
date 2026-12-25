@@ -2,6 +2,7 @@ import {
   performanceProfile,
   applyPerformanceProfileToPipeline,
   getStaticPixelRatio,
+  setPerformanceQualityTier,
 } from "../platform/performanceProfile.js";
 
 export function createPerformanceDevTools({
@@ -41,6 +42,13 @@ export function createPerformanceDevTools({
     ground?.setReflectionEnabled?.(performanceProfile.groundReflection);
   }
 
+  function setQualityTier(tier) {
+    setPerformanceQualityTier(tier);
+    syncPipelineFromProfile();
+    adaptiveDpr?.onResize?.();
+    return performanceProfile;
+  }
+
   function setProfileFlag(key, value) {
     if (!(key in performanceProfile)) {
       console.warn(`[perf] Unknown flag: ${key}`);
@@ -66,6 +74,7 @@ export function createPerformanceDevTools({
     getFps: () => fps,
     sampleFps,
     set: setProfileFlag,
+    setQualityTier,
     setGroundReflection(enabled) {
       return setProfileFlag("groundReflection", Boolean(enabled));
     },
@@ -94,9 +103,12 @@ export function createPerformanceDevTools({
     printHelp() {
       console.info(
         [
+          "[perf] Quality: __app.perf.setQualityTier('ultra'|'high'|'balanced')",
           "[perf] Toggle flags: __app.perf.set('groundReflection', false)",
           "  groundReflection, bloom, dof, lensflare, smaa, ao, carSurfaceRain, adaptiveDpr",
           "  maxPixelRatio (1.5), groundResolutionScale (0.25), groundReflectionFrameSkip (2)",
+          "  roadSurfaceDetail ('high'), roadDefectDensity (1), roadPotholeGeometry (true)",
+          "  roadWetDetail (true), sceneryDensity (1), sceneryNearDistance (90)",
           "  carSurfaceRainFadeStart (20), carSurfaceRainFadeEnd (32)",
           "  bloomResolutionScale (0.5), lensflareResolutionScale (0.5)",
           "  aoResolutionScale (0.5), aoSamples (6), aoRadius (0.4), aoScale (1.7)",

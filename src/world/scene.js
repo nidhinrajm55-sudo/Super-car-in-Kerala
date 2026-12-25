@@ -16,13 +16,13 @@ export function addModel(scene, model) {
 
 export function createScene() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x080610);
+  scene.background = new THREE.Color(0x9eafb5);
 
-  const SHADOW_EXTENT = 200;
+  const SHADOW_EXTENT = 360;
   const SUN_DISTANCE = 150;
 
-  const sunLight = new THREE.DirectionalLight("#cfefff", 10);
-  sunLight.position.set(23, 31, 3);
+  const sunLight = new THREE.DirectionalLight("#d8e2df", 3.2);
+  sunLight.position.set(35, 65, 25);
   sunLight.target.position.set(0, 0, 0);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(4096, 4096);
@@ -35,17 +35,21 @@ export function createScene() {
   sunLight.shadow.camera.updateProjectionMatrix();
   sunLight.shadow.bias = -0.001;
   sunLight.shadow.normalBias = 0.009;
-  sunLight.shadow.intensity = 1.4;
+  sunLight.shadow.intensity = 0.75;
   sunLight.shadow.autoUpdate = false;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  const fillLight = new THREE.DirectionalLight("#ffd6c8", 1.5);
-  fillLight.position.set(-18, 22, -12);
+  const fillLight = new THREE.DirectionalLight("#b8cbd0", 1.45);
+  fillLight.position.set(-28, 36, -20);
   fillLight.target.position.set(0, 0, 0);
   fillLight.castShadow = false;
   scene.add(fillLight);
   scene.add(fillLight.target);
+
+  // Soft sky-to-ground bounce so alleyways and building faces are brightly lit.
+  const hemiLight = new THREE.HemisphereLight(0xc2d1d4, 0x46534f, 0.92);
+  scene.add(hemiLight);
 
   const sunState = {
     intensity: sunLight.intensity,

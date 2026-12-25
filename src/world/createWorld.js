@@ -10,6 +10,9 @@ import { createCollisionRain } from "./weather/createCollisionRain.js";
 import { createSmoke } from "./effects/createSmoke.js";
 import { createFlyingPlanes } from "./effects/createFlyingPlanes.js";
 import { createCloudSky } from "../clouds/createCloudSky.js";
+import { createKeralaWorld, KERALA_CAR_START } from "./kerala/createKeralaWorld.js";
+import { loadKeralaMapConfig } from "./kerala/loadKeralaMapConfig.js";
+import { loadKochiOsmData } from "./kerala/loadKochiOsm.js";
 import { FEATURES } from "./features.js";
 import { performanceProfile } from "../platform/performanceProfile.js";
 import * as THREE from "three/webgpu";
@@ -85,11 +88,21 @@ export async function createWorld({
   }
 
   loadTasks.push(loadEnvironmentMap());
+  loadTasks.push(
+    FEATURES.kerala
+      ? loadKeralaMapConfig()
+      : Promise.resolve(null),
+  );
+  loadTasks.push(
+    FEATURES.kerala
+      ? loadKochiOsmData()
+      : Promise.resolve(null),
+  );
 
-  const [cityResult, billboards, quadra, envTexture] =
+  const [cityResult, billboards, quadra, envTexture, geoConfig, osmData] =
     await Promise.all(loadTasks);
   const city = cityResult?.city ?? null;
-  const boundsCollider = cityResult?.boundsCollider ?? null;
+  let boundsCollider = cityResult?.boundsCollider ?? null;
   const quadraCar = quadra?.car ?? null;
   const quadraCollider = quadra?.collider ?? null;
   const carSurfaceRain = quadra?.surfaceRain ?? null;
@@ -97,11 +110,17 @@ export async function createWorld({
   loaderOverlay.setProgress(0.7);
   loaderOverlay.setStatus("WIRING WORLD");
 
+  let kerala = null;
+  if (FEATURES.kerala) {
+    kerala = createKeralaWorld({ scene, geoConfig, osmData });
+    boundsCollider = kerala.boundsCollider;
+  }
+
   if (city) {
     addModel(scene, city);
   }
 
-  if (boundsCollider) {
+  if (boundsCollider && !FEATURES.kerala) {
     addModel(scene, boundsCollider);
   }
 
@@ -111,7 +130,13 @@ export async function createWorld({
   }
 
   if (quadraCar) {
-    addModel(scene, quadraCar);
+    if (FEATURES.kerala) {
+      quadraCar.position.set(...KERALA_CAR_START.position);
+      quadraCar.rotation.y = KERALA_CAR_START.rotationY;
+    }
+    // Keep car transforms dynamic for drive mode (do not freezeStaticTransforms).
+    scene.add(quadraCar);
+    quadraCar.updateMatrixWorld(true);
   }
 
   if (quadraCollider) {
@@ -119,7 +144,22 @@ export async function createWorld({
     requestShadowMapUpdate?.("quadra-car");
   }
 
-  const ground = FEATURES.ground ? createGround(scene) : null;
+  const ground = FEATURES.kerala
+    ? {
+        mesh: kerala.groundMesh,
+        roadMeshes: kerala.roadSurfaces?.map((surface) => surface.roadMesh) ?? [],
+        fallbackY: kerala.groundY,
+        update() {},
+        setRippleAmount() {},
+        updateReflection() {},
+      }
+    : FEATURES.ground
+      ? createGround(scene, {
+          size: 400,
+          y: -5.4,
+          reflectionStrength: 0.14,
+        })
+      : null;
 
   let smoke = null;
   if (FEATURES.smoke && quadraCar) {
@@ -137,11 +177,11 @@ export async function createWorld({
       radius: 135,
       verticalOffset: -33.5,
     });
-    // Scene is night / neon — skip the bright day cloud preset.
+    // Monsoon palette: cool cloud cover with a warm, low-contrast horizon.
     sky.updateFromSun({
-      night: 1,
-      skyTop: new THREE.Color(0x0a0818),
-      skyBottom: new THREE.Color(0x1c2438),
+      night: 0,
+      skyTop: new THREE.Color(0x405b73),
+      skyBottom: new THREE.Color(0xb9c7c7),
     });
   }
 
@@ -170,6 +210,7 @@ export async function createWorld({
   });
 
   return {
+    kerala,
     city,
     boundsCollider,
     billboards,

@@ -49,7 +49,8 @@ import {
 const loader = createLoaderOverlay();
 
 init(loader).catch((error) => {
-  loader.fail("Failed to load. Check the console for details.");
+  const message = error?.message || "Scene startup failed";
+  loader.fail(message);
   console.error("Failed to initialize scene:", error);
 });
 
@@ -86,7 +87,7 @@ async function init(loaderOverlay) {
     requestShadowMapUpdate,
   });
 
-  const envMapBaseIntensity = { value: 0.08 };
+  const envMapBaseIntensity = { value: 0.65 };
   const lighting = createLightingController({
     sceneResult,
     envMapBaseIntensity,
@@ -118,7 +119,9 @@ async function init(loaderOverlay) {
 
   const storedLookPreset = getStoredLookPreset();
   const initialLookPreset =
-    storedLookPreset && LOOK_PRESETS[storedLookPreset]
+    storedLookPreset &&
+    storedLookPreset !== "neonNoir" &&
+    LOOK_PRESETS[storedLookPreset]
       ? storedLookPreset
       : DEFAULT_LOOK_PRESET;
 
@@ -155,6 +158,7 @@ async function init(loaderOverlay) {
   });
 
   const walkModeBridge = { onChange: null };
+  const driveModeBridge = { onChange: null };
 
   const cameraDirector = createCameraDirector({
     camera,
@@ -162,6 +166,7 @@ async function init(loaderOverlay) {
     world,
     getFinishedIntro: () => appShell?.isFinishedIntro?.() ?? false,
     onWalkModeChange: (walk) => walkModeBridge.onChange?.(walk),
+    onDriveModeChange: (drive) => driveModeBridge.onChange?.(drive),
   });
 
   const cameraLayout = createCameraLayoutSync({
@@ -196,6 +201,7 @@ async function init(loaderOverlay) {
   });
 
   walkModeBridge.onChange = appShell.onWalkModeChange;
+  driveModeBridge.onChange = appShell.onDriveModeChange;
 
   const devApp = createDevAppApi({
     scene,
@@ -205,10 +211,13 @@ async function init(loaderOverlay) {
   });
   attachDevPerf(devApp, performanceTools.perfApi);
 
-  const { carEngineAudio, planeEngineAudio, wetFootstepAudio } =
-    await appShell.initAudio();
-  cameraDirector.setFootstepAudio(wetFootstepAudio);
-  attachDevAudio(devApp, carEngineAudio, planeEngineAudio, wetFootstepAudio);
+  const audioReady = appShell.initAudio().then(({ carEngineAudio, planeEngineAudio, wetFootstepAudio }) => {
+    cameraDirector.setFootstepAudio(wetFootstepAudio);
+    cameraDirector.setEngineAudio(carEngineAudio);
+    attachDevAudio(devApp, carEngineAudio, planeEngineAudio, wetFootstepAudio);
+  }).catch((error) => {
+    console.warn("[startup] Audio skipped:", error);
+  });
 
   appShell.bindIdleListeners();
   appShell.bindOrbitIdleListeners(cameraDirector.controls);
@@ -239,17 +248,33 @@ async function init(loaderOverlay) {
     onFrame: (delta) => appShell.updateHud(delta),
   });
 
-  await finalizeStartupLighting({
-    loaderOverlay,
-    syncLighting: lighting.syncLighting,
-    requestShadowMapUpdate,
-    renderer,
-    scene,
-    pipeline,
-    camera,
-    world,
-    post,
-  });
+  const revealWorld = async () => {
+    renderLoop.startLoop();
+    renderer.domElement.style.pointerEvents = "auto";
+    await introFlow.revealWorldWithoutStarting();
+    appShell.revealWorld();
+    adaptiveSampleGate.allow = true;
+  };
+
+  await revealWorld();
+
+  try {
+    await finalizeStartupLighting({
+      loaderOverlay,
+      syncLighting: lighting.syncLighting,
+      requestShadowMapUpdate,
+      renderer,
+      scene,
+      pipeline,
+      camera,
+      world,
+      post,
+    });
+  } catch (error) {
+    console.warn("[startup] Shader warmup skipped:", error);
+    loaderOverlay.setProgress(1);
+    loaderOverlay.setStatus("STARTING WORLD");
+  }
 
   const deferredCompile = compileDeferredStartup({
     renderer,
@@ -258,14 +283,12 @@ async function init(loaderOverlay) {
     camera,
     world,
   }).catch((error) => {
-    console.warn("[warmup] Deferred shader compile failed:", error);
+    console.warn("[warmup] Deferred shader compile skipped:", error);
   });
 
   if (shouldCompileBeforeRenderLoop()) {
     await deferredCompile;
   }
-
-  renderLoop.startLoop();
 
   window.addEventListener("resize", () => {
     syncLayoutClass();
@@ -279,11 +302,11 @@ async function init(loaderOverlay) {
     cameraLayout.applyCameraFovForLayout();
   });
 
-  await introFlow.run();
-
   if (!shouldCompileBeforeRenderLoop()) {
     await deferredCompile;
   }
+
+  await audioReady;
 
   // Inspector attaches only via Development Mode (never on load).
   inspectorSession.bootstrapInspector(appShell.settingsPanel);

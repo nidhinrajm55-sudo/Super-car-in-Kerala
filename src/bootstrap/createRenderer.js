@@ -54,6 +54,7 @@ export async function createRenderer() {
   document.body.appendChild(renderer.domElement);
 
   await renderer.init();
+  renderer.domElement.style.opacity = "1";
   disableRendererTimestamps(renderer);
 
   if (import.meta.env.DEV) {

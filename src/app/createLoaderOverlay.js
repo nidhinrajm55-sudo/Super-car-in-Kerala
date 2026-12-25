@@ -123,6 +123,31 @@ function ensureStyles() {
       animation: app-loader-status-pulse 1.6s ease-in-out infinite;
     }
 
+    #app-loader.app-loader--error {
+      background: transparent;
+      pointer-events: none;
+      place-items: start center;
+    }
+
+    #app-loader.app-loader--error .app-loader__stack {
+      margin-top: 1.5rem;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid rgba(255, 112, 112, 0.45);
+      background: rgba(12, 4, 8, 0.76);
+      opacity: 1;
+    }
+
+    #app-loader.app-loader--error .app-loader__stage,
+    #app-loader.app-loader--error .app-loader__percent {
+      display: none;
+    }
+
+    #app-loader.app-loader--error .app-loader__status {
+      color: rgba(255, 170, 170, 0.9);
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+    }
+
     @keyframes app-loader-status-pulse {
       0%,
       100% {
@@ -215,10 +240,23 @@ export function createLoaderOverlay() {
     syncAriaLabel();
   }
 
-  function fail() {
+  function fail(message = "Scene startup failed") {
+    if (hidden) {
+      return;
+    }
+
+    root.classList.add("app-loader--error");
+    root.setAttribute("aria-busy", "false");
+    root.setAttribute("aria-label", message);
     setProgress(1);
-    setStatus("LINK FAILED");
-    root.setAttribute("aria-label", "Failed to load");
+    setStatus(message);
+
+    window.setTimeout(() => {
+      if (!hidden) {
+        root.remove();
+        hidden = true;
+      }
+    }, 3200);
   }
 
   function finish({ onRevealUpdate } = {}) {

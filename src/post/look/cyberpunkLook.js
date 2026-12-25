@@ -18,9 +18,11 @@ import {
 import { edgeChromaticAberration } from "../../tsl/edgeChromaticAberration.js";
 import { film } from "three/addons/tsl/display/FilmNode.js";
 
-export const DEFAULT_LOOK_PRESET = "neonNoir";
+export const DEFAULT_LOOK_PRESET = "keralaMonsoon";
 
 export const LOOK_PRESET_LABELS = {
+  Daylight: "daylight",
+  "Kerala Monsoon": "keralaMonsoon",
   Neutral: "neutral",
   "Neon Noir": "neonNoir",
   "Magenta Rain": "magentaRain",
@@ -102,6 +104,66 @@ function presetUniforms({
 }
 
 export const LOOK_PRESETS = {
+  daylight: {
+    label: "Daylight",
+    bloom: { strength: 0.22, radius: 0.4 },
+    bloomWide: { strength: 0.12, radius: 0.7 },
+    lensflare: {
+      strength: 0,
+      threshold: 1.2,
+      ghostSpacing: 0.25,
+      ghostAttenuation: 30,
+    },
+    uniforms: presetUniforms({
+      ...fogUniforms([0.76, 0.84, 0.94], {
+        fogEnabled: 0.22,
+        fogNear: 34,
+        fogFar: 240,
+        fogAmount: 0.28,
+      }),
+      gradeTint: [1.03, 1.02, 1.0],
+      gradeOffset: [0.02, 0.02, 0.02],
+      saturationAmount: 1.08,
+      contrast: 1.02,
+      greenSuppress: 1,
+      gradeMix: 0.25,
+      chromaticStrength: 0,
+      chromaticEdgeFalloff: 3,
+      vignetteIntensity: 0,
+      vignetteSmoothness: 0.7,
+      grainIntensity: 0,
+    }),
+  },
+  keralaMonsoon: {
+    label: "Kerala Monsoon",
+    bloom: { strength: 0.48, radius: 0.56 },
+    bloomWide: { strength: 0.22, radius: 0.72 },
+    lensflare: {
+      strength: 0.04,
+      threshold: 1.15,
+      ghostSpacing: 0.24,
+      ghostAttenuation: 34,
+    },
+    uniforms: presetUniforms({
+      ...fogUniforms([0.49, 0.56, 0.58], {
+        fogEnabled: 0.72,
+        fogNear: 38,
+        fogFar: 210,
+        fogAmount: 0.44,
+      }),
+      gradeTint: [0.96, 1.015, 1.025],
+      gradeOffset: [0.006, 0.012, 0.014],
+      saturationAmount: 0.91,
+      contrast: 1.045,
+      greenSuppress: 0.93,
+      gradeMix: 0.38,
+      chromaticStrength: 0.035,
+      chromaticEdgeFalloff: 4,
+      vignetteIntensity: 0.12,
+      vignetteSmoothness: 0.72,
+      grainIntensity: 0.035,
+    }),
+  },
   neutral: {
     label: "Neutral",
     bloom: { strength: 3, radius: 0.5 },
